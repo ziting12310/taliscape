@@ -5,18 +5,18 @@
   <title>场景渲染预览</title>
   <style>
     html, body { margin: 0; background: #07090d; }
-    #c { display: block; width: 960px; height: 768px; image-rendering: pixelated; }
+    #c { display: block; width: 1280px; height: 1168px; image-rendering: pixelated; }
   </style>
 </head>
 <body>
-  <canvas id="c" width="960" height="768"></canvas>
+  <canvas id="c" width="1280" height="1168"></canvas>
   <script type="module">
     import { StateMachine, GameState } from '../js/GameState.js';
     import { MapManager } from '../js/MapManager.js';
     import { Player } from '../js/Player.js';
     import { TeacherAI } from '../js/TeacherAI.js';
     import { ShameTracker } from '../js/ShameTracker.js';
-    import { Renderer } from '../js/Renderer.js';
+    import { PaperRenderer } from '../js/PaperRenderer.js';
 
     const params = new URLSearchParams(location.search);
     const shameValue = Number(params.get('shame') || 0);
@@ -32,7 +32,7 @@
     const shame = new ShameTracker();
     shame.value = shameValue;
 
-    const renderer = new Renderer(document.getElementById('c'), {});
+    const renderer = new PaperRenderer(document.getElementById('c'), {});
 
     let now = 0;
     function frame() {

@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#ded2b4}</style></head>
+<body>
+<canvas id="c" width="1200" height="500"></canvas>
+<script type="module">
+import * as ART from '../js/paper/art.js';
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const sp = ART.seatSprite(0, 0);
+const spd = ART.deskSprite(0);
+const sps = ART.studentSprite(0, 0);
+let x = 20;
+for (const s of [sp, spd, sps]) {
+  const sc = 160 / Math.max(s.box.w, s.box.h);
+  const h = s.box.h * sc, w = s.box.w * sc;
+  const base = 420;
+  ctx.drawImage(s.img, x + (-s.box.x0) * 0, base - h, w, h);
+  ctx.strokeStyle = '#3a2412'; ctx.strokeRect(x, base - h, w, h);
+  ctx.fillStyle = '#3a2412'; ctx.font = '12px sans-serif';
+  ctx.fillText(`${s.box.w.toFixed(2)}×${s.box.h.toFixed(2)}`, x, 450);
+  x += w + 30;
+}
+document.title = 'ok';
+</script>
+</body></html>

@@ -118,12 +118,13 @@ export class MapManager {
       }
     }
 
-    // 5) 起点与出口安全区
-    this._clearSafeZone(MAP.start);
+    // 5) 出口安全区（起点周围不清空：玩家要坐进真实桌椅之间）
     this._clearSafeZone(MAP.exit);
 
-    // 6) 标记起点与出口
-    this.grid[MAP.start.y][MAP.start.x].type = CellType.START;
+    // 6) 起点为玩家座位（开放椅）；左邻强制为过道，保证起身能走入走廊
+    this.grid[MAP.start.y][MAP.start.x].type = CellType.SEAT_OPEN;
+    const leftX = MAP.start.x - 1;
+    if (leftX >= 1) this.grid[MAP.start.y][leftX].type = CellType.AISLE;
     this.grid[MAP.exit.y][MAP.exit.x].type = CellType.EXIT;
   }
 
@@ -201,7 +202,7 @@ export class MapManager {
       this._setAisle(exit.x, y);
     }
 
-    this.grid[start.y][start.x].type = CellType.START;
+    this.grid[start.y][start.x].type = CellType.SEAT_OPEN;
     this.grid[exit.y][exit.x].type = CellType.EXIT;
   }
 

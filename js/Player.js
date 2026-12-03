@@ -15,10 +15,14 @@ export class Player {
     this.y = MAP.start.y;
     this.facing = 'n';     // 开场朝黑板方向
     this.action = null;
+    this.seated = true;    // 开局坐在椅子上，首次移动时起身
   }
 
   /* 动作锁：动作期间屏蔽输入，不排队 */
   isBusy() { return this.action !== null; }
+
+  /* 是否仍保持坐姿（开局未起身） */
+  isSeated() { return this.seated; }
 
   /* 回头判定用：动作是否尚未落地 */
   isMidAction() { return this.action !== null; }
@@ -29,6 +33,7 @@ export class Player {
     if (!this.map.isAdjacent(this.x, this.y, tx, ty)) return { started: false, reason: 'not_adjacent' };
     if (!this.map.isPassable(tx, ty)) return { started: false, reason: 'blocked' };
 
+    this.seated = false; // 起身
     const dx = tx - this.x;
     const dy = ty - this.y;
     this.action = { type: 'move', tx, ty, beats: MOVE_BEATS, elapsedMs: 0, progress: 0 };
@@ -41,6 +46,7 @@ export class Player {
     if (!this.map.isAdjacent(this.x, this.y, tx, ty)) return { started: false, reason: 'not_adjacent' };
     if (!this.map.isPullable(tx, ty)) return { started: false, reason: 'not_pullable' };
 
+    this.seated = false; // 起身
     this.action = { type: 'pull', tx, ty, beats: PULL_BEATS, elapsedMs: 0, progress: 0 };
     return { started: true, type: 'pull' };
   }

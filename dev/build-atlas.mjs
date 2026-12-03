@@ -20,8 +20,8 @@ const drawCtx = (raster) => raster; // 光栅自身即 ctx（有 fillStyle/fillR
 const CELL = {
   player: { w: 18, h: 36 },
   teacher: { w: 36, h: 60 },
-  seats: { w: 24, h: 36 },
-  desk: { w: 24, h: 30 }
+  seats: { w: 32, h: 48 },
+  desk: { w: 32, h: 40 }
 };
 
 const SCALE = 2;
@@ -49,7 +49,7 @@ const dummyMap = {
 };
 
 function bakeScene() {
-  const raster = new Raster(480, 384, SCALE);   // 480×384 AU → 960×768 px
+  const raster = new Raster(640, 584, SCALE);   // 640×512 AU → 1280×1024 px
   renderer.ctx = raster;
   renderer._drawFloor(dummyMap);
   renderer._drawSunPools();
@@ -58,7 +58,7 @@ function bakeScene() {
   renderer._drawWallStrips(dummyMap);
   const file = resolve(OUT, 'scene_bg.png');
   writeFileSync(file, encodePNG(raster));
-  return { file, w: 480, h: 384 };
+  return { file, w: 640, h: 584 };
 }
 
 mkdirSync(OUT, { recursive: true });
@@ -86,12 +86,12 @@ const seatCells = [];
 for (let v = 0; v < 3; v++) {
   const o = { hint: false, variant: v };
   seatCells.push(
-    (ctx) => renderer._drawSeat(0, 9, 'closed', 0, 0, o),
-    (ctx) => renderer._drawSeat(0, 9, 'open', 0, 0, o),
-    (ctx) => renderer._drawSeat(0, 9, 'broken', 0, 0, o),
-    (ctx) => renderer._drawSeat(0, 9, 'broken', 320, 0, o),
-    (ctx) => renderer._drawSeat(0, 9, 'occupied', 0, 0, o),
-    (ctx) => renderer._drawSeat(0, 9, 'occupied', 400, 0, o)
+    (ctx) => renderer._drawSeat(0, 8, 'closed', 0, 0, o),
+    (ctx) => renderer._drawSeat(0, 8, 'open', 0, 0, o),
+    (ctx) => renderer._drawSeat(0, 8, 'broken', 0, 0, o),
+    (ctx) => renderer._drawSeat(0, 8, 'broken', 320, 0, o),
+    (ctx) => renderer._drawSeat(0, 8, 'occupied', 0, 0, o),
+    (ctx) => renderer._drawSeat(0, 8, 'occupied', 400, 0, o)
   );
 }
 

@@ -442,7 +442,7 @@ QuizManager.close() → callback({ correct, kind, stage })
 | 玩家 | — | 🧑‍🎓 |
 | 老师 | — | 板书 🧑‍🏫 / 踱步 🚶 / 回头 👀 |
 
-本轮不接入正式美术资源，全部以此占位；渲染层只依赖 `type` 与坐标，后续替换贴图不影响逻辑。
+> 注：此表为最早占位阶段的约定。现已落地三套渲染器（见 §10），渲染层仍只依赖 `type` 与坐标，切换画风不影响逻辑。
 
 ---
 
@@ -493,3 +493,40 @@ QuizManager.close() → callback({ correct, kind, stage })
 | 闪回条件过窄 | 叙事体验弱 | 先跑基线，再决定是否放宽阈值 |
 | 随机地图偶发无解或路线单一 | 玩家无法通关 | BFS 双重校验 + 最多 50 次重生成 + 兜底打通走廊 |
 | ES Module 需 HTTP server | 直接双击打不开 | `start.cmd` + `server.cjs` 已具备；开始页标注启动方式 |
+| 三套画风并存 | 默认值选错会让用户看到非预期画风 | 通过 `?art=` 显式切换；改默认只动 `main.js` 一行 |
+
+---
+
+## 10. 美术渲染器（多模式）
+
+`main.js` 启动时读 `?art=`  query 参数选择渲染器，并把模式写入 `document.body.dataset.art` 供 CSS 作用域切换：
+
+| `?art=` | 渲染器 | 文件 | 画风 | 默认 |
+|---|---|---|---|---|
+| （无）/ `doodle` | `DoodleRenderer` | `js/doodle/DoodleRenderer.js` + `js/doodle/art.js` + `css/doodle.css` | 笔记本涂鸦（2D 俯视、圆珠笔蓝线、红=危险） | ✅ |
+| `paper` | `PaperRenderer` | `js/PaperRenderer.js` + `js/paper/art.js` + `papercraft/assets/lib/paperkit-2d.js` | 纸雕立体书（34° 透视、切割卡纸、移轴模糊） | |
+| `pixel` | `Renderer` | `js/Renderer.js` + `js/Atlas.js` + `assets/atlas/*.png` | 像素（烘焙图集 + 光照层） | |
+
+### 10.1 渲染器 API 契约（三者一致，`main.js` 无感切换）
+
+```js
+new XxxRenderer(canvas, { stageWrap, phaseText, statusText, shameFill, shameText })
+  .draw(map, player, sm, teacher, now, shame, beatIndex)   // 每帧
+  .updateHud({ sm, teacher, player, shame })                // 每帧写 DOM
+  .setHint(text, ms)                                        // 提示条
+  .lighting                                                 // 对象，至少有 reset()（main.begin() 调用）
+```
+
+`PaperRenderer` 与 `DoodleRenderer` 都用桩 `lighting`：`{ reset(){}, level:0, setShame(){}, update(){}, cssFilter(){return 'none'}, draw(){} }`，羞愧/光照氛围直接在各自 `draw` 内绘制，不走像素版的 `LightingLayer`。
+
+### 10.2 切换方式
+
+- 默认（无参数）即涂鸦风：`http://localhost:8080/`
+- 切回纸雕：`?art=paper`；像素版：`?art=pixel`
+- 改默认：`js/main.js` 中 `ART_MODE` 的回退值（当前为 `'doodle'`）。
+- 每套渲染器在构造函数内自定 `canvas.width/height` 与坐标系，互不干扰。
+- DOM UI 的画风覆盖：`css/main.css` 是基础；`css/doodle.css` 用 `body[data-art="doodle"]` 前缀覆盖，不影响 paper/pixel。
+
+### 10.3 与逻辑层的边界
+
+渲染层只读：`map.getCell` / `player.{x,y,action,facing}` / `teacher.{phase,beatsLeft}` / `sm.state` / `shame.value` / `beatIndex`。**不写回任何游戏状态**，因此三套画风可任意替换、调试、废弃而不触玩法。

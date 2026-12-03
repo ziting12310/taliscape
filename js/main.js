@@ -10,7 +10,7 @@ import { TeacherAI } from './TeacherAI.js';
 import { ShameTracker, FLASHBACK_MIN_SHAME } from './ShameTracker.js';
 import { ResultManager, STAGE_LABEL } from './ResultManager.js';
 import { QuizManager } from './QuizManager.js';
-import { Renderer } from './Renderer.js';
+import { PaperRenderer } from './PaperRenderer.js';
 import { decideTurnEntry, decideTurnMove, TURN_OUTCOME } from './TurnJudge.js';
 
 /* ---------- 可调参数 ---------- */
@@ -57,6 +57,12 @@ const resultDesc = document.getElementById('resultDesc');
 const resultStats = document.getElementById('resultStats');
 const resultWrongList = document.getElementById('resultWrongList');
 
+const introScreen = document.getElementById('introScreen');
+const introBeat = document.getElementById('introBeat');
+const introProgress = document.getElementById('introProgress');
+const introNextBtn = document.getElementById('introNextBtn');
+const introSkipBtn = document.getElementById('introSkipBtn');
+
 const quizModal = document.getElementById('quizModal');
 const quizStageTag = document.getElementById('quizStageTag');
 const quizQuestion = document.getElementById('quizQuestion');
@@ -64,18 +70,16 @@ const quizOptions = document.getElementById('quizOptions');
 const quizFeedback = document.getElementById('quizFeedback');
 const quizTimerFill = document.getElementById('quizTimerFill');
 const quizNextBtn = document.getElementById('quizNextBtn');
-const quizLeftEmoji = document.getElementById('quizLeftEmoji');
-const quizRightEmoji = document.getElementById('quizRightEmoji');
+const quizLeftImg = document.getElementById('quizLeftImg');
+const quizRightImg = document.getElementById('quizRightImg');
+const quizTimerText = document.getElementById('quizTimerText');
+const quizNote = document.getElementById('quizNote');
 const quizLeftTag = document.getElementById('quizLeftTag');
 const quizRightTag = document.getElementById('quizRightTag');
 
-const renderer = new Renderer(canvas, {
-  stageWrap,
-  phaseText,
-  statusText,
-  shameFill,
-  shameText
-});
+let flashHintShown = false;
+
+const renderer = new PaperRenderer(canvas, { stageWrap, phaseText, statusText, shameFill, shameText });
 
 /* ---------- 键盘输入 ---------- */
 const KEY_DIRS = {
@@ -186,10 +190,12 @@ const quiz = new QuizManager(
     feedback: quizFeedback,
     timerFill: quizTimerFill,
     nextBtn: quizNextBtn,
-    leftEmoji: quizLeftEmoji,
-    rightEmoji: quizRightEmoji,
+    leftImg: quizLeftImg,
+    rightImg: quizRightImg,
     leftTag: quizLeftTag,
-    rightTag: quizRightTag
+    rightTag: quizRightTag,
+    timerText: quizTimerText,
+    note: quizNote
   },
   {
     onFinish: ({ kind, correct, stage, question }) => {
@@ -265,6 +271,12 @@ function loop(ts) {
       if (ev) onActionDone(ev);
     }
     renderer.updateHud({ sm, teacher, player, shame });
+
+    // 羞愧跨过 30 时提示一次：破椅 + 静止 = 回忆入口，让闪回玩法可被发现
+    if (!flashHintShown && shame.value >= FLASHBACK_MIN_SHAME) {
+      flashHintShown = true;
+      renderer.setHint('羞愧到 30 了：站上破损的椅子别动，老师回头时你会回到小时候', 2800);
+    }
     renderer.draw(map, player, sm, teacher, ts, shame, beat.beatIndex);
   } catch (err) {
     console.error('[loop]', err);
@@ -273,12 +285,86 @@ function loop(ts) {
   }
 }
 
+/* ---------- 开场过场（剧情介绍 + 进入游戏缓冲） ---------- */
+const INTRO_SCENES = [
+  '下午第二节课，英语。',
+  '讲台上，老师又在念那些你永远听不懂的单词。',
+  '黑板、听力，还有随时会涨的羞愧值……你一个字都听不进去。',
+  '<span class="intro-strong">后门</span>就在身后。趁老师转身——<span class="intro-strong">溜出去</span>。'
+];
+const INTRO_BEAT_MS = 3400;   // 每段自动推进间隔
+let introIndex = 0;
+let introTimer = null;
+let introPlaying = false;
+
+function renderIntroDots() {
+  introProgress.innerHTML = INTRO_SCENES.map((_, i) =>
+    `<span class="intro-dot ${i < introIndex ? 'done' : ''} ${i === introIndex ? 'active' : ''}"></span>`
+  ).join('');
+}
+
+function showIntroBeat() {
+  introBeat.classList.remove('intro-anim');
+  void introBeat.offsetWidth; // 重启动画
+  introBeat.innerHTML = INTRO_SCENES[introIndex];
+  introBeat.classList.add('intro-anim');
+  renderIntroDots();
+  introNextBtn.textContent = introIndex === INTRO_SCENES.length - 1 ? '进入教室 →' : '下一页 →';
+}
+
+function scheduleIntroBeat() {
+  clearTimeout(introTimer);
+  introTimer = setTimeout(nextIntroBeat, INTRO_BEAT_MS);
+}
+
+function nextIntroBeat() {
+  if (!introPlaying) return;
+  if (introIndex < INTRO_SCENES.length - 1) {
+    introIndex++;
+    showIntroBeat();
+    scheduleIntroBeat();
+  } else {
+    endIntro();
+  }
+}
+
+function startIntro() {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  startScreen.classList.add('hidden');
+  stayScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  introScreen.classList.remove('hidden');
+  introScreen.classList.remove('intro-out');
+  introIndex = 0;
+  introPlaying = true;
+  showIntroBeat();
+  scheduleIntroBeat();
+}
+
+// 最后一段淡出 0.6s 溶解进游戏，形成进入缓冲
+function endIntro() {
+  if (!introPlaying) return;
+  introPlaying = false;
+  clearTimeout(introTimer);
+  introScreen.classList.add('intro-out');
+  setTimeout(() => {
+    introScreen.classList.add('hidden');
+    introScreen.classList.remove('intro-out');
+    begin();
+  }, 600);
+}
+
 /* ---------- 开始 / 重置 ---------- */
 function begin() {
   // 避免隐藏后的按钮仍持有焦点，被空格/回车再次触发重置
   if (document.activeElement && document.activeElement.blur) {
     document.activeElement.blur();
   }
+  // 安全清理开场过场（被跳过 / 自动开局时）
+  introPlaying = false;
+  clearTimeout(introTimer);
+  introScreen.classList.add('hidden');
+  introScreen.classList.remove('intro-out');
 
   startScreen.classList.add('hidden');
   stayScreen.classList.add('hidden');
@@ -297,13 +383,45 @@ function begin() {
 
   beat.reset();
   lastTs = 0;
+  flashHintShown = false;
   renderer.setHint('老师板书时可以放心行动，回头瞬间别还在移动', 2600);
 }
 
-startBtn.addEventListener('click', begin);
+// 点击「开始逃课」→ 先播开场过场，结束后再进入游戏
+startBtn.addEventListener('click', startIntro);
+introNextBtn.addEventListener('click', nextIntroBeat);
+introSkipBtn.addEventListener('click', endIntro);
+// 点击过场空白处（非按钮）也可推进
+introScreen.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  nextIntroBeat();
+});
+// 键盘：空格 / 回车 / → 推进，Esc 跳过
+window.addEventListener('keydown', (e) => {
+  if (!introPlaying) return;
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    nextIntroBeat();
+  } else if (e.code === 'Escape') {
+    e.preventDefault();
+    endIntro();
+  }
+});
 
-// 开发便利：?auto=1 直接开局（截图 / 自动化验收用）
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('auto') === '1') begin();
+// 开发便利：?auto=1 直接开局（截图 / 自动化验收用，跳过过场）
+// ?quiz=flashback&stage=middle / ?quiz=cet 直接打开答题面板（视觉验收用）
+if (typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search);
+  if (q.get('auto') === '1') begin();
+  const quizKind = q.get('quiz');
+  if (quizKind === 'flashback') {
+    begin();
+    quiz.open('flashback', q.get('stage') || 'primary');
+  } else if (quizKind === 'cet') {
+    begin();
+    quiz.open('cet');
+  }
+}
 
 stayBtn.addEventListener('click', () => {
   startScreen.classList.add('hidden');

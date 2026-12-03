@@ -23,7 +23,7 @@
         </div>
       </div>
 
-      <canvas id="gameCanvas" width="960" height="768"></canvas>
+      <canvas id="gameCanvas" width="1280" height="1168"></canvas>
     </div>
 
     <!-- ===== 开始页 ===== -->
@@ -53,6 +53,18 @@
       </div>
     </div>
 
+    <!-- ===== 开场过场（剧情介绍 + 进入游戏缓冲） ===== -->
+    <div id="introScreen" class="overlay intro-overlay hidden">
+      <div class="intro-card" id="introCard">
+        <div class="intro-beat intro-anim" id="introBeat"></div>
+        <div class="intro-progress" id="introProgress"></div>
+        <div class="intro-actions">
+          <button class="btn btn-primary intro-next" id="introNextBtn">下一页 →</button>
+          <button class="btn intro-skip" id="introSkipBtn">跳过</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== 听课彩蛋页 ===== -->
     <div id="stayScreen" class="overlay hidden">
       <div class="screen">
@@ -70,23 +82,35 @@
 
     <!-- ===== 答题面板（三栏骨架） ===== -->
     <div id="quizModal" class="quiz-backdrop hidden">
+      <div class="flash-scan" aria-hidden="true"></div>
       <div class="quiz-box">
         <div class="quiz-portrait portrait-left">
-          <span id="quizLeftEmoji" class="portrait-emoji">🧑‍🏫</span>
-          <span id="quizLeftTag" class="portrait-tag">老师</span>
+          <div class="portrait-frame">
+            <img id="quizLeftImg" class="portrait-img" alt="" src="./assets/flashback/teacher_now.png">
+          </div>
+          <span id="quizLeftTag" class="portrait-tag">严厉的老师</span>
         </div>
 
         <div class="quiz-main">
-          <div id="quizStageTag" class="quiz-stage-tag">四六级</div>
+          <div class="quiz-head">
+            <div id="quizStageTag" class="quiz-stage-tag">四六级</div>
+            <div id="quizTimerText" class="quiz-timer-text">10.0s</div>
+          </div>
           <div id="quizQuestion" class="quiz-question"></div>
           <ul id="quizOptions" class="quiz-options"></ul>
-          <div class="quiz-timer"><div id="quizTimerFill" class="quiz-timer-fill"></div></div>
+          <div id="quizNote" class="quiz-note"></div>
+          <div class="quiz-timer">
+            <div id="quizTimerFill" class="quiz-timer-fill"></div>
+            <div class="quiz-timer-ticks" aria-hidden="true"></div>
+          </div>
           <div id="quizFeedback" class="quiz-feedback hidden"></div>
         </div>
 
         <div class="quiz-portrait portrait-right">
-          <span id="quizRightEmoji" class="portrait-emoji">🧑‍🎓</span>
-          <span id="quizRightTag" class="portrait-tag">你</span>
+          <div class="portrait-frame">
+            <img id="quizRightImg" class="portrait-img" alt="" src="./assets/flashback/kid_high.png">
+          </div>
+          <span id="quizRightTag" class="portrait-tag">现在的你</span>
         </div>
       </div>
       <button id="quizNextBtn" class="btn btn-primary hidden">继续</button>

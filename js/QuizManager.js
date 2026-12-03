@@ -10,6 +10,14 @@ export const QUIZ_TIME_MS = 10000;
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+const PORTRAIT_BASE = './assets/flashback/';
+const KID_PORTRAIT = {
+  kindergarten: 'kid_kindergarten.png',
+  primary: 'kid_primary.png',
+  middle: 'kid_middle.png',
+  high: 'kid_high.png'
+};
+
 function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -95,10 +103,27 @@ export class QuizManager {
     d.timerFill.style.width = '100%';
     d.timerFill.classList.remove('low');
 
-    d.leftEmoji.textContent = isFlashback ? '👩‍🏫' : '🧑‍🏫';
-    d.rightEmoji.textContent = isFlashback ? '🧒' : '🧑‍🎓';
+    // 肖像：闪回用记忆里的老师 + 对应阶段的童年的你；四六级用现在的老师和现在的你
+    if (d.leftImg) {
+      d.leftImg.src = PORTRAIT_BASE + (isFlashback ? 'teacher_memory.png' : 'teacher_now.png');
+    }
+    if (d.rightImg) {
+      d.rightImg.src = PORTRAIT_BASE + (isFlashback ? (KID_PORTRAIT[this.stage] || KID_PORTRAIT.kindergarten) : KID_PORTRAIT.high);
+    }
     d.leftTag.textContent = isFlashback ? '记忆里的老师' : '严厉的老师';
-    d.rightTag.textContent = isFlashback ? '童年的你' : '现在的你';
+    d.rightTag.textContent = isFlashback
+      ? `童年的你 · ${STAGE_LABEL[this.stage] || ''}`
+      : '现在的你';
+
+    // 阶段标记：显示在题头，配合 .flashback 的滤镜与扫描线
+    d.modal.dataset.stage = isFlashback ? (this.stage || 'kindergarten') : 'cet';
+    if (d.timerText) { d.timerText.textContent = '10.0s'; d.timerText.classList.remove('low'); }
+
+    if (d.note) {
+      d.note.textContent = isFlashback
+        ? '回忆题 · 答对 −20 羞愧 / 答错或超时 +10 · 不计入四六级错题'
+        : '四六级 · 答对 −10 羞愧 / 答错 +10 · 20 · 35 递增 · 10 秒内作答';
+    }
 
     d.nextBtn.classList.add('hidden');
     d.modal.classList.remove('hidden');
@@ -112,7 +137,8 @@ export class QuizManager {
       const li = document.createElement('li');
       li.className = 'quiz-option';
       li.dataset.original = String(originalIndex);
-      li.textContent = `${LETTERS[position]}. ${this.current.options[originalIndex]}`;
+      li.dataset.letter = LETTERS[position];
+      li.textContent = this.current.options[originalIndex];
       d.options.appendChild(li);
     });
   }
@@ -129,6 +155,10 @@ export class QuizManager {
 
       this.dom.timerFill.style.width = `${(ratio * 100).toFixed(1)}%`;
       this.dom.timerFill.classList.toggle('low', remaining <= 3000);
+      if (this.dom.timerText) {
+        this.dom.timerText.textContent = `${Math.max(0, remaining / 1000).toFixed(1)}s`;
+        this.dom.timerText.classList.toggle('low', remaining <= 3000);
+      }
 
       if (remaining <= 0) {
         this._stopTimer();
